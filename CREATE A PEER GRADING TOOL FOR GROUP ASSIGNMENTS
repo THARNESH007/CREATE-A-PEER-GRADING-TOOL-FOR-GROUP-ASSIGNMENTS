@@ -1,0 +1,129 @@
+package tharneshmini;
+
+//Filename: PeerGradingTool.java
+//Author: Rohan V S
+//Mini Project: Peer Grading Tool for Group Assignments
+
+import javax.swing.*;
+
+public class PeerGradingTool extends JFrame implements ActionListener {
+
+ private JTextField studentNameField, gradeField;
+ private JTextArea displayArea;
+ private JButton addButton, saveButton, clearButton, averageButton;
+ private HashMap<String, ArrayList<Integer>> gradesMap = new HashMap<>();
+ private static final String FILE_NAME = "peer_grades.txt";
+
+ public PeerGradingTool() {
+     setTitle("Peer Grading Tool for Group Assignments");
+     setSize(600, 500);
+     setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+     setLayout(new BorderLayout());
+
+     // ---- Input Panel ----
+     JPanel inputPanel = new JPanel(new GridLayout(2, 2, 10, 10));
+     inputPanel.setBorder(BorderFactory.createTitledBorder("Enter Peer Grade"));
+     inputPanel.add(new JLabel("Student Name:"));
+     studentNameField = new JTextField();
+     inputPanel.add(studentNameField);
+     inputPanel.add(new JLabel("Grade (0-10):"));
+     gradeField = new JTextField();
+     inputPanel.add(gradeField);
+
+     // ---- Button Panel ----
+     JPanel buttonPanel = new JPanel(new GridLayout(1, 4, 10, 10));
+     addButton = new JButton("Add Grade");
+     saveButton = new JButton("Save");
+     clearButton = new JButton("Clear");
+     averageButton = new JButton("Show Average");
+     buttonPanel.add(addButton);
+     buttonPanel.add(saveButton);
+     buttonPanel.add(clearButton);
+     buttonPanel.add(averageButton);
+
+     // ---- Display Area ----
+     displayArea = new JTextArea();
+     displayArea.setEditable(false);
+     displayArea.setBorder(BorderFactory.createTitledBorder("Grades Summary"));
+     JScrollPane scrollPane = new JScrollPane(displayArea);
+
+     // ---- Add Components ----
+     add(inputPanel, BorderLayout.NORTH);
+     add(buttonPanel, BorderLayout.CENTER);
+     add(scrollPane, BorderLayout.SOUTH);
+
+     // ---- Event Listeners ----
+     addButton.addActionListener(this);
+     saveButton.addActionListener(this);
+     clearButton.addActionListener(this);
+     averageButton.addActionListener(this);
+
+     setVisible(true);
+ }
+
+ @Override
+ public void actionPerformed(ActionEvent e) {
+     String cmd = e.getActionCommand();
+
+     if (cmd.equals("Add Grade")) {
+         addGrade();
+     } else if (cmd.equals("Save")) {
+         saveToFile();
+     } else if (cmd.equals("Clear")) {
+         displayArea.setText("");
+     } else if (cmd.equals("Show Average")) {
+         showAverage();
+     }
+ }
+
+ private void addGrade() {
+     String name = studentNameField.getText().trim();
+     String gradeText = gradeField.getText().trim();
+
+     if (name.isEmpty() || gradeText.isEmpty()) {
+         JOptionPane.showMessageDialog(this, "Please enter both name and grade.");
+         return;
+     }
+
+     try {
+         int grade = Integer.parseInt(gradeText);
+         if (grade < 0 || grade > 10) throw new NumberFormatException();
+
+         gradesMap.putIfAbsent(name, new ArrayList<>());
+         gradesMap.get(name).add(grade);
+         displayArea.append("Added grade " + grade + " for " + name + "\n");
+
+         studentNameField.setText("");
+         gradeField.setText("");
+
+     } catch (NumberFormatException ex) {
+         JOptionPane.showMessageDialog(this, "Enter a valid grade (0–10).");
+     }
+ }
+
+ private void showAverage() {
+     displayArea.append("\n--- Average Grades ---\n");
+     for (Map.Entry<String, ArrayList<Integer>> entry : gradesMap.entrySet()) {
+         String name = entry.getKey();
+         ArrayList<Integer> grades = entry.getValue();
+         double avg = grades.stream().mapToInt(Integer::intValue).average().orElse(0);
+         displayArea.append(name + " -> " + String.format("%.2f", avg) + "\n");
+     }
+ }
+
+ private void saveToFile() {
+     try (BufferedWriter writer = new BufferedWriter(new FileWriter(FILE_NAME))) {
+         for (Map.Entry<String, ArrayList<Integer>> entry : gradesMap.entrySet()) {
+             writer.write(entry.getKey() + ": " + entry.getValue());
+             writer.newLine();
+         }
+         JOptionPane.showMessageDialog(this, "Grades saved to " + FILE_NAME);
+     } catch (IOException ex) {
+         JOptionPane.showMessageDialog(this, "Error saving file: " + ex.getMessage());
+     }
+ }
+
+ public static void main(String[] args) {
+     SwingUtilities.invokeLater(PeerGradingTool::new);
+ }
+}
